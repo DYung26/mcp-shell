@@ -187,6 +187,18 @@ func TestShellHandler_getJobReportsWhetherCompletedJobCanBeDeleted(t *testing.T)
 	assert.Contains(t, result.Content[0].(mcp.TextContent).Text, `"can_delete":true`)
 }
 
+func TestShellHandler_getJobReportsMissingJob(t *testing.T) {
+	handler := &ShellHandler{jobs: &JobManager{root: t.TempDir()}}
+	id := "f60fbd50-9e16-4f3d-989c-0c7b05e2a4f0"
+	request := mcp.CallToolRequest{}
+	request.Params.Arguments = map[string]interface{}{"job_id": id}
+
+	result, err := handler.getJob(context.Background(), request)
+	require.NoError(t, err)
+	require.True(t, result.IsError)
+	require.Equal(t, "job not found: "+id, result.Content[0].(mcp.TextContent).Text)
+}
+
 func TestShellHandler_handle_secure_mode(t *testing.T) {
 	t.Setenv("MCP_SHELL_JOB_DIR", t.TempDir())
 	logger := zerolog.New(zerolog.NewTestWriter(t))

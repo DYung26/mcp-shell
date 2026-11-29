@@ -513,6 +513,9 @@ func (m *JobManager) write(job *JobRecord) error {
 
 func (m *JobManager) read(id string) (*JobRecord, error) {
 	data, err := os.ReadFile(filepath.Join(m.dir(id), "job.json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("job not found: %s", id)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("read job %s: %w", id, err)
 	}
