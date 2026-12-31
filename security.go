@@ -130,7 +130,27 @@ func (v *SecurityValidator) validateExecutableCommand(command string) error {
 		Str("executable", executable).
 		Strs("allowed_executables", v.config.AllowedExecutables).
 		Msg("Executable not in allowed list")
-	return fmt.Errorf("executable '%s' not in allowed list", executable)
+	return fmt.Errorf("executable '%s' not in allowed list%s", executable, shellWrapperHint(v.config.AllowedExecutables))
+}
+
+func shellWrapperHint(allowed []string) string {
+	hasBash := false
+	hasSh := false
+	for _, entry := range allowed {
+		base := filepath.Base(strings.TrimSpace(entry))
+		if base == "bash" {
+			hasBash = true
+		} else if base == "sh" {
+			hasSh = true
+		}
+	}
+	if hasBash {
+		return "; hint: 'bash' is in the allowlist — wrap non-allowlisted commands in: bash -lc '<command>'"
+	}
+	if hasSh {
+		return "; hint: 'sh' is in the allowlist — wrap non-allowlisted commands in: sh -c '<command>'"
+	}
+	return ""
 }
 
 // matchesExecutable checks if an executable matches an allowed pattern
@@ -203,7 +223,7 @@ func (v *SecurityValidator) validateLegacyCommand(command string) error {
 				Str("command", command).
 				Strs("allowed_commands", v.config.AllowedCommands).
 				Msg("Command not in allowed list")
-			return fmt.Errorf("command not in allowed list")
+			return fmt.Errorf("command not in allowed list%s", shellWrapperHint(v.config.AllowedCommands))
 		}
 	}
 
