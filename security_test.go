@@ -184,6 +184,44 @@ func TestSecurityValidator_validateCommand(t *testing.T) {
 	}
 }
 
+func TestSecurityValidator_shellWrapperHintOnlyInLegacyMode(t *testing.T) {
+	logger := zerolog.New(zerolog.NewTestWriter(t))
+
+	// Secure mode (UseShellExecution: false) must NEVER advise wrapping in bash -lc,
+	// even if bash happens to be in AllowedExecutables.
+	secureValidator := newSecurityValidator(SecurityConfig{
+		Enabled:            true,
+		UseShellExecution:  false,
+		AllowedExecutables: []string{"bash", "ls"},
+	}, logger)
+	err := secureValidator.validateCommand("rm -rf /tmp")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "not in allowed list")
+	assert.NotContains(t, err.Error(), "bash -lc")
+
+	// Legacy mode (UseShellExecution: true) with bash allowed DOES include the hint.
+	legacyWithBash := newSecurityValidator(SecurityConfig{
+		Enabled:           true,
+		UseShellExecution: true,
+		AllowedCommands:   []string{"bash", "ls"},
+	}, logger)
+	err = legacyWithBash.validateCommand("git status")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "not in allowed list")
+	assert.Contains(t, err.Error(), "bash -lc")
+
+	// Legacy mode without bash/sh allowed omits the hint.
+	legacyWithoutBash := newSecurityValidator(SecurityConfig{
+		Enabled:           true,
+		UseShellExecution: true,
+		AllowedCommands:   []string{"ls"},
+	}, logger)
+	err = legacyWithoutBash.validateCommand("git status")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "not in allowed list")
+	assert.NotContains(t, err.Error(), "bash -lc")
+}
+
 func TestSecurityValidator_validateExecutableCommand(t *testing.T) {
 	logger := zerolog.New(zerolog.NewTestWriter(t))
 

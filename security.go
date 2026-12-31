@@ -130,7 +130,7 @@ func (v *SecurityValidator) validateExecutableCommand(command string) error {
 		Str("executable", executable).
 		Strs("allowed_executables", v.config.AllowedExecutables).
 		Msg("Executable not in allowed list")
-	return fmt.Errorf("executable '%s' not in allowed list%s", executable, shellWrapperHint(v.config.AllowedExecutables))
+	return fmt.Errorf("executable '%s' not in allowed list", executable)
 }
 
 func shellWrapperHint(allowed []string) string {
